@@ -1,0 +1,13 @@
+{
+  "company": {
+    "name": "Cal.com",
+    "website": "https://cal.com",
+    "description": "Open-source scheduling infrastructure for individuals, teams and developers."
+  },
+  "competitors": [
+    {"name": "Calendly", "website": "https://calendly.com"},
+    {"name": "SavvyCal", "website": "https://savvycal.com"}
+  ],
+  "priorities": ["features", "pricing", "go_to_market"],
+  "recipient_email": "manager-b@example.com"
+}

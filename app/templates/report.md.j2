@@ -1,0 +1,113 @@
+{% macro cite(claim) -%}
+{% for sid in claim.source_ids %} [[{{ sid }}]](<{{ sources[sid].url }}>){% endfor %}
+{%- if claim.basis == "interpretation" %} *(AI interpretation)*
+{%- elif claim.basis == "unavailable" %} *(not found in collected sources)*
+{%- elif claim.basis == "unverified" %} *(unverified: no valid source)*
+{%- endif %}
+{%- endmacro %}
+{% macro claims(items) %}
+{% for item in items %}
+- {{ item.text }}{{ cite(item) }}
+{% else %}
+- *Nothing identified from the collected evidence.*
+{% endfor %}
+{% endmacro %}
+# {{ title }}
+
+*Generated {{ report.generated_at[:10] }} by {{ report.model or "LLM" }}. Bracketed links like [S1] point to the source each fact came from. Items marked "AI interpretation" are analysis, not sourced fact.*
+
+## Executive summary
+
+{{ c.executive_summary }}
+
+## Comparison
+
+{% if c.comparison %}
+| Dimension |{% for cell in c.comparison[0].cells %} {{ cell.company | cell }} |{% endfor %}
+
+|---|{% for cell in c.comparison[0].cells %}---|{% endfor %}
+
+{% for row in c.comparison %}
+| **{{ row.dimension }}** |{% for cell in row.cells %} {{ cell.finding.text | cell }}{{ cite(cell.finding) | cell }} |{% endfor %}
+
+{% endfor %}
+
+**What this means for {{ c.profiles[0].company if c.profiles else "you" }}:**
+
+{% for row in c.comparison %}
+- **{{ row.dimension }}:** {{ row.so_what }}
+{% endfor %}
+{% endif %}
+
+## Company profiles
+
+{% for p in c.profiles %}
+### {{ p.company }} ({{ p.role }})
+
+{{ p.summary }}
+
+{{ claims(p.key_facts) }}
+{% endfor %}
+
+## Similarities
+
+{{ claims(c.similarities) }}
+
+## Key differentiators
+
+{{ claims(c.key_differentiators) }}
+
+## Strengths and weaknesses
+
+{% for sw in c.strengths_weaknesses %}
+### {{ sw.company }}
+
+**Strengths**
+
+{{ claims(sw.strengths) }}
+
+**Weaknesses**
+
+{{ claims(sw.weaknesses) }}
+{% endfor %}
+
+## Market gaps
+
+{{ claims(c.market_gaps) }}
+
+## Opportunities
+
+{{ claims(c.opportunities) }}
+
+## Threats
+
+{{ claims(c.threats) }}
+
+## Prioritised recommendations
+
+{% for r in c.recommendations %}
+{{ loop.index }}. **[{{ r.priority | upper }}] {{ r.title }}**: {{ r.rationale }}{{ cite(r) }}
+{% for action in r.actions %}
+    - {{ action }}
+{% endfor %}
+{% endfor %}
+
+## Limitations
+
+{% for item in c.limitations + report.research_notes %}
+- {{ item }}
+{% else %}
+- None noted.
+{% endfor %}
+
+## Sources
+
+{% for s in cited_sources %}
+- **{{ s.id }}**: [{{ s.title or s.url }}](<{{ s.url }}>) ({{ s.company }}, {{ s.kind }})
+{% else %}
+- *No sources were cited.*
+{% endfor %}
+{% if uncited_count %}
+
+*{{ uncited_count }} further collected source{{ "s" if uncited_count != 1 }} {{ "were" if uncited_count != 1 else "was" }} not cited and {{ "are" if uncited_count != 1 else "is" }} listed only in the JSON report.*
+{% endif %}

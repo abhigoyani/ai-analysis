@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: packintel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: packintel
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U packintel"]
+      interval: 5s
+      retries: 10
+
+  n8n:
+    image: n8nio/n8n:3.7.4
+    ports:
+      - "5678:5678"
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      N8N_HOST: localhost
+      WEBHOOK_URL: http://localhost:5678/
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      GENERIC_TIMEZONE: UTC
+      # Keep execution data bounded; reports also live in our own DB.
+      EXECUTIONS_DATA_MAX_AGE: "168"
+    volumes:
+      - n8n-data:/home/node/.n8n
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://packintel:${POSTGRES_PASSWORD}@db:5432/packintel
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook/competitive-analysis
+      CALLBACK_BASE_URL: http://api:8000
+    depends_on:
+      db:
+        condition: service_healthy
+      n8n:
+        condition: service_started
+
+volumes:
+  db-data:
+  n8n-data:
